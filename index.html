@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MuhahahaFarm 🐸 — อาณาจักรฟาร์มกบอัจฉริยะ (Supabase IoT)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Supabase JS v2 -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Tone.js for subtle optional synth laugh/ribbit sound -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Google Fonts: Kanit & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Kanit', 'Inter', 'sans-serif'],
+                        mono: ['Inter', 'monospace'],
+                    },
+                    colors: {
+                        frog: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            200: '#bbf7d0',
+                            300: '#86efac',
+                            400: '#4ade80',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            800: '#166534',
+                            900: '#14532d',
+                        },
+                        pond: {
+                            50: '#f4fbf7',
+                            100: '#e3f6ec',
+                            200: '#c7ecd9',
+                        }
+                    },
+                    boxShadow: {
+                        'meme': '4px 4px 0px 0px #14532d',
+                        'meme-sm': '2px 2px 0px 0px #14532d',
+                        'meme-hover': '6px 6px 0px 0px #14532d',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f4fbf7;
+            background-image: radial-gradient(#bbf7d0 1.2px, transparent 1.2px);
+            background-size: 24px 24px;
+            color: #14532d;
+        }
+        /* Meme-styled Range Sliders */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 10px;
+            border-radius: 999px;
+            background: #dcfce7;
+            border: 2px solid #14532d;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            margin-top: -7px;
+            background-color: #4ade80;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            border: 2.5px solid #14532d;
+            box-shadow: 1px 1px 0px #14532d;
+            transition: transform 0.12s ease, background-color 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.18);
+            background-color: #22c55e;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #dcfce7;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #22c55e;
+            border-radius: 4px;
+            border: 1px solid #14532d;
+        }
+        /* Floating Meme Emoji Animation */
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(0.8) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(-130px) scale(1.4) rotate(25deg); opacity: 0; }
+        }
+        .meme-particle {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            animation: floatUp 1.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            font-size: 1.75rem;
+        }
+        @keyframes evilShake {
+            0%, 100% { transform: rotate(0deg) scale(1); }
+            25% { transform: rotate(-6deg) scale(1.06); }
+            50% { transform: rotate(6deg) scale(1.08); }
+            75% { transform: rotate(-4deg) scale(1.05); }
+        }
+        .frog-laughing {
+            animation: evilShake 0.45s ease-in-out 2;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-frog-300 selection:text-frog-900">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Top Navigation & Meme Frog Mascot Header -->
+    <header class="bg-white/95 backdrop-blur-md border-b-2 border-frog-900 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                
+                <!-- Brand + Interactive SVG Meme Frog Mascot -->
+                <div class="flex items-center gap-3.5">
+                    <!-- Custom Reactive SVG Meme Frog Mascot -->
+                    <div id="frog-mascot-box" onclick="triggerMuhahahaLaugh(event)" title="คลิกเพื่อฟังเสียงหัวเราะของท่านลอร์ดกบ!" class="relative w-16 h-16 shrink-0 bg-frog-200 border-2 border-frog-900 rounded-2xl shadow-meme-sm flex items-center justify-center cursor-pointer hover:bg-frog-300 transition-all select-none group">
+                        <svg id="meme-frog-svg" viewBox="0 0 120 120" class="w-14 h-14 overflow-visible">
+                            <!-- Crown -->
+                            <polygon points="40,22 48,8 60,18 72,8 80,22" fill="#facc15" stroke="#14532d" stroke-width="3" stroke-linejoin="round"/>
+                            <circle cx="48" cy="8" r="2.5" fill="#ef4444" stroke="#14532d" stroke-width="1.5"/>
+                            <circle cx="60" cy="18" r="2.5" fill="#3b82f6" stroke="#14532d" stroke-width="1.5"/>
+                            <circle cx="72" cy="8" r="2.5" fill="#ef4444" stroke="#14532d" stroke-width="1.5"/>
+                            
+                            <!-- Frog Eye Bumps -->
+                            <circle cx="42" cy="36" r="16" fill="#4ade80" stroke="#14532d" stroke-width="3.5"/>
+                            <circle cx="78" cy="36" r="16" fill="#4ade80" stroke="#14532d" stroke-width="3.5"/>
+                            
+                            <!-- Main Frog Head -->
+                            <ellipse cx="60" cy="68" rx="44" ry="34" fill="#4ade80" stroke="#14532d" stroke-width="3.5"/>
+                            <!-- Cheek Highlights -->
+                            <ellipse cx="30" cy="68" rx="7" ry="4" fill="#86efac" opacity="0.8"/>
+                            <ellipse cx="90" cy="68" rx="7" ry="4" fill="#86efac" opacity="0.8"/>
+
+                            <!-- Eyes (Sclera) -->
+                            <ellipse cx="42" cy="38" rx="11" ry="9" fill="#ffffff" stroke="#14532d" stroke-width="2.5"/>
+                            <ellipse cx="78" cy="38" rx="11" ry="9" fill="#ffffff" stroke="#14532d" stroke-width="2.5"/>
+                            
+                            <!-- Pupils (Smug looking side-eye) -->
+                            <circle id="frog-pupil-l" cx="45" cy="39" r="4.5" fill="#14532d"/>
+                            <circle id="frog-pupil-r" cx="81" cy="39" r="4.5" fill="#14532d"/>
+                            <circle cx="46.5" cy="37.5" r="1.5" fill="#ffffff"/>
+                            <circle cx="82.5" cy="37.5" r="1.5" fill="#ffffff"/>
+
+                            <!-- Smug Eyelids (Heavy Meme Vibe) -->
+                            <path id="frog-lid-l" d="M 30 35 Q 42 40 54 34" fill="#22c55e" stroke="#14532d" stroke-width="3" stroke-linecap="round"/>
+                            <path id="frog-lid-r" d="M 66 34 Q 78 40 90 35" fill="#22c55e" stroke="#14532d" stroke-width="3" stroke-linecap="round"/>
+
+                            <!-- Sweat Drop (Hidden by default, shown when temp > 35) -->
+                            <path id="frog-sweat" class="hidden" d="M 98 44 C 98 44 104 53 104 57 A 6 6 0 1 1 92 57 C 92 53 98 44 98 44 Z" fill="#38bdf8" stroke="#14532d" stroke-width="2"/>
+
+                            <!-- Farmer Overalls Straps -->
+                            <path d="M 28 93 L 36 102 L 84 102 L 92 93" fill="#2563eb" stroke="#14532d" stroke-width="3" stroke-linejoin="round"/>
+                            <circle cx="38" cy="96" r="2.5" fill="#facc15" stroke="#14532d" stroke-width="1.5"/>
+                            <circle cx="82" cy="96" r="2.5" fill="#facc15" stroke="#14532d" stroke-width="1.5"/>
+
+                            <!-- Mouth Group: Smug vs Laughing vs Sweating -->
+                            <g id="frog-mouth-smug">
+                                <path d="M 30 72 Q 62 84 91 67" fill="none" stroke="#14532d" stroke-width="3.5" stroke-linecap="round"/>
+                                <path d="M 88 64 Q 93 67 90 72" fill="none" stroke="#14532d" stroke-width="3" stroke-linecap="round"/>
+                            </g>
+                            <g id="frog-mouth-laugh" class="hidden">
+                                <path d="M 32 67 Q 60 95 88 67 Z" fill="#ef4444" stroke="#14532d" stroke-width="3.5" stroke-linejoin="round"/>
+                                <path d="M 45 81 Q 60 74 75 81" fill="#fca5a5" stroke="none"/>
+                            </g>
+                            <g id="frog-mouth-panic" class="hidden">
+                                <path d="M 36 78 Q 44 71 52 78 Q 60 85 68 78 Q 76 71 84 78" fill="none" stroke="#14532d" stroke-width="3.5" stroke-linecap="round"/>
+                            </g>
+                        </svg>
+                        <span class="absolute -bottom-2 -right-2 bg-yellow-300 text-frog-950 text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border border-frog-900 shadow-xs">BOSS</span>
+                    </div>
+
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h1 class="text-xl sm:text-2xl font-extrabold text-frog-900 tracking-tight flex items-center gap-1.5">
+                                MuhahahaFarm <span class="text-2xl">🐸</span>
+                            </h1>
+                            <span id="connection-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border-2 border-frog-900 shadow-meme-sm">
+                                <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                                กำลังเชื่อมต่อ...
+                            </span>
+                        </div>
+                        <!-- Dynamic Frog Speech Bubble -->
+                        <div class="mt-1.5 inline-flex items-center gap-2 bg-frog-100 border border-frog-800 rounded-xl px-3 py-1 text-xs sm:text-sm text-frog-900 font-medium">
+                            <span>💬</span>
+                            <span id="frog-speech-text">"ฟาร์มอัจฉริยะทั้งหมดอยู่ในกำมือข้าแล้ว... Muhahaha!"</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Controls: Laugh Button & Supabase Config Toggle -->
+                <div class="flex flex-wrap items-center gap-2.5 self-start lg:self-center">
+                    <button onclick="triggerMuhahahaLaugh(event)" class="bg-yellow-300 hover:bg-yellow-400 active:translate-y-0.5 text-frog-950 font-bold text-xs sm:text-sm px-3.5 py-2 rounded-xl border-2 border-frog-900 shadow-meme-sm transition-all flex items-center gap-1.5 cursor-pointer">
+                        <span>🐸</span> หัวเราะ Muhahaha!
+                    </button>
+                    <button onclick="toggleConfigDrawer()" class="bg-white hover:bg-frog-50 active:translate-y-0.5 text-frog-900 font-semibold text-xs sm:text-sm px-3.5 py-2 rounded-xl border-2 border-frog-900 shadow-meme-sm transition-all flex items-center gap-1.5 cursor-pointer">
+                        <i data-lucide="settings-2" class="w-4 h-4 text-frog-700"></i>
+                        <span>ตั้งค่า Supabase</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Collapsible Supabase Connection Bar -->
+            <div id="supabase-config-drawer" class="hidden mt-3 pt-3 border-t-2 border-dashed border-frog-300">
+                <div class="flex flex-col md:flex-row items-stretch md:items-center gap-2 bg-frog-50 p-3 rounded-2xl border-2 border-frog-900">
+                    <div class="flex items-center gap-1.5 text-xs font-bold text-frog-900 px-1 shrink-0">
+                        <i data-lucide="database" class="w-4 h-4 text-frog-600"></i>
+                        <span>Supabase Cloud:</span>
+                    </div>
+                    <input type="text" id="sb-url" placeholder="Project URL (https://xxx.supabase.co)" 
+                        class="text-xs px-3 py-2 rounded-xl border-2 border-frog-800 bg-white focus:outline-none focus:ring-2 focus:ring-frog-400 w-full md:w-64 font-mono">
+                    <input type="password" id="sb-key" placeholder="Anon Public Key" 
+                        class="text-xs px-3 py-2 rounded-xl border-2 border-frog-800 bg-white focus:outline-none focus:ring-2 focus:ring-frog-400 w-full md:w-64 font-mono">
+                    <div class="flex gap-2 shrink-0">
+                        <button onclick="connectSupabase()" class="flex-1 md:flex-none bg-frog-500 hover:bg-frog-600 text-white font-bold text-xs px-4 py-2 rounded-xl border-2 border-frog-900 shadow-meme-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+                            <i data-lucide="plug" class="w-3.5 h-3.5"></i> เชื่อมต่อ
+                        </button>
+                        <button onclick="enableDemoMode()" class="flex-1 md:flex-none bg-white hover:bg-frog-100 text-frog-900 font-bold text-xs px-3.5 py-2 rounded-xl border-2 border-frog-900 shadow-meme-sm transition-all cursor-pointer">
+                            โหมด Demo 🪷
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Dashboard Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-7">
+
+        <!-- Quick Stats Summary Bar (Pond Overview) -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white p-4 rounded-2xl border-2 border-frog-900 shadow-meme-sm flex items-center justify-between hover:-translate-y-0.5 transition-transform">
+                <div>
+                    <p class="text-xs text-frog-700 font-semibold">บ่อ/โรงเรือนทั้งหมด 🪷</p>
+                    <p id="stat-greenhouses" class="text-2xl font-extrabold text-frog-950 mt-0.5">0</p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-frog-100 border-2 border-frog-900 flex items-center justify-center text-frog-700">
+                    <i data-lucide="home" class="w-5 h-5"></i>
+                </div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border-2 border-frog-900 shadow-meme-sm flex items-center justify-between hover:-translate-y-0.5 transition-transform">
+                <div>
+                    <p class="text-xs text-frog-700 font-semibold">ลูกสมุน ESP32 🐸</p>
+                    <p id="stat-devices" class="text-2xl font-extrabold text-frog-950 mt-0.5">0</p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-emerald-100 border-2 border-frog-900 flex items-center justify-center text-emerald-700">
+                    <i data-lucide="cpu" class="w-5 h-5"></i>
+                </div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border-2 border-frog-900 shadow-meme-sm flex items-center justify-between hover:-translate-y-0.5 transition-transform">
+                <div>
+                    <p class="text-xs text-frog-700 font-semibold">อุณหภูมิล่าสุด 🌡️</p>
+                    <p id="stat-temp" class="text-2xl font-extrabold text-orange-600 mt-0.5">-- °C</p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-orange-100 border-2 border-frog-900 flex items-center justify-center text-orange-600">
+                    <i data-lucide="thermometer" class="w-5 h-5"></i>
+                </div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border-2 border-frog-900 shadow-meme-sm flex items-center justify-between hover:-translate-y-0.5 transition-transform">
+                <div>
+                    <p class="text-xs text-frog-700 font-semibold">สถานะปั๊ม/ไฟ 👑</p>
+                    <p id="stat-actuator" class="text-lg font-extrabold text-frog-700 mt-0.5">รอดำเนินการ</p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-blue-100 border-2 border-frog-900 flex items-center justify-center text-blue-600">
+                    <i data-lucide="zap" class="w-5 h-5"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SECTION 1: MASTER DATA (จัดการข้อมูลตั้งต้น: greenhouses & devices)     -->
+        <!-- ===================================================================== -->
+        <section class="bg-white rounded-3xl border-2 border-frog-900 shadow-meme overflow-hidden">
+            <div class="px-6 py-4 bg-frog-200 border-b-2 border-frog-900 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-3">
+                    <span class="w-8 h-8 rounded-xl bg-frog-600 border-2 border-frog-900 text-white text-sm font-extrabold flex items-center justify-center shadow-xs">1</span>
+                    <div>
+                        <h2 class="text-base sm:text-lg font-extrabold text-frog-950">จัดการอาณาจักรและลูกสมุน (Master Data) 🪷</h2>
+                        <p class="text-xs text-frog-800 font-medium">เพิ่มโรงเรือนใหม่ (<code class="bg-white/80 px-1.5 py-0.5 rounded border border-frog-700 font-mono">greenhouses</code>) และลงทะเบียนอุปกรณ์ (<code class="bg-white/80 px-1.5 py-0.5 rounded border border-frog-700 font-mono">devices</code>)</p>
+                    </div>
+                </div>
+                <button onclick="refreshAllData()" class="text-xs bg-white hover:bg-frog-50 text-frog-900 font-bold px-3.5 py-2 rounded-xl border-2 border-frog-900 shadow-meme-sm flex items-center gap-1.5 transition-all cursor-pointer">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> รีเฟรชข้อมูล
+                </button>
+            </div>
+
+            <div class="p-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Form 1A: Add Greenhouse + List -->
+                <div class="bg-pond-50 rounded-2xl p-5 border-2 border-frog-800 flex flex-col justify-between space-y-5">
+                    <div>
+                        <h3 class="text-sm font-extrabold text-frog-900 mb-3.5 flex items-center gap-2">
+                            <i data-lucide="sprout" class="w-4 h-4 text-frog-600"></i> สร้างโรงเรือนใหม่ (greenhouses)
+                        </h3>
+                        <form id="form-greenhouse" onsubmit="handleAddGreenhouse(event)" class="space-y-3">
+                            <div>
+                                <label class="block text-xs font-bold text-frog-900 mb-1">ชื่อโรงเรือน (greenhouse_name) *</label>
+                                <input type="text" id="gh-name" required placeholder="เช่น บ่อกบหลวง 01 - เมล่อนญี่ปุ่น" 
+                                    class="w-full text-sm px-3.5 py-2 rounded-xl border-2 border-frog-800 bg-white focus:outline-none focus:ring-2 focus:ring-frog-400">
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-bold text-frog-900 mb-1">ชนิดพืช (plant_type) *</label>
+                                    <input type="text" id="gh-plant" required placeholder="เช่น เมล่อน, ผักสลัด" 
+                                        class="w-full text-sm px-3.5 py-2 rounded-xl border-2 border-frog-800 bg-white focus:outline-none focus:ring-2 focus:ring-frog-400">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-frog-900 mb-1">พื้นที่ ตร.ม. (area) *</label>
+                                    <input type="number" step="0.01" id="gh-area" required placeholder="120.50" 
+                                        class="w-full text-sm px-3.5 py-2 rounded-xl border-2 border-frog-800 bg-white focus:outline-none focus:ring-2 focus:ring-frog-400">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-frog-900 mb-1">สถานะโรงเรือน (status) *</label>
+                                <select id="gh-status" class="w-full text-sm px-3.5 py-2 rounded-xl border-2 border-frog-800 bg-white focus:outline-none focus:ring-2 focus:ring-frog-400 font-medium">
+                                    <option value="Active">Active (เปิดใช้งานปกติ 🐸)</option>
+                                    <option value="Maintenance">Maintenance (ปิดปรับปรุง 🔧)</option>
+                                    <option value="Inactive">Inactive (พักแปลง 💤)</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="w-full bg-frog-500 hover:bg-frog-600 active:translate-y-0.5 text-white font-bold text-sm py-2.5 rounded-xl border-2 border-frog-900 shadow-meme-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
+                                <i data-lucide="plus-circle" class="w-4 h-4"></i> บันทึกโรงเรือนเข้าอาณาจักร
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Existing Greenhouses Mini Table -->
+                    <div class="pt-3 border-t-2 border-dashed border-frog-300">
+                        <p class="text-xs font-bold text-frog-800 mb-2">รายชื่อโรงเรือนในระบบ:</p>
+                        <div class="max-h-36 overflow-y-auto rounded-xl border-2 border-frog-800 bg-white">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead class="bg-frog-100 text-frog-900 font-bold sticky top-0 border-b border-frog-800">
+                                    <tr>
+                                        <th class="py-1.5 px-2.5">ID</th>
+                                        <th class="py-1.5 px-2.5">ชื่อโรงเรือน</th>
+                                        <th class="py-1.5 px-2.5">พืช</th>
+                                        <th class="py-1.5 px-2.5 text-right">สถานะ</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="table-greenhouses-body" class="divide-y divide-frog-100">
+                                    <tr><td colspan="4" class="py-3 text-center text-frog-600">กำลังโหลดข้อมูล...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Form 1B: Add Device + List -->
+                <div class="bg-pond-50 rounded-2xl p-5 border-2 border-frog-800 flex flex-col justify-between space-y-5">
+                    <div>
+                        <h3 class="text-sm font-extrabold text-frog-900 mb-3.5 flex items-center gap-2">
+                            <i data-lucide="cpu" class="w-4 h-4 text-frog-600"></i> เพิ่มอุปกรณ์ IoT ใหม่ (devices)
+                        </h3>
+                        <form id="form-device" onsubmit="handleAddDevice(event)" class="space-y-3">
+                            <div>
+                                <label class="block text-xs font-bold text-frog-900 mb-1">เลือกโรงเรือนที่ติดตั้ง (greenhouse_id) *</label>
+                                <select id="dev-gh-id" required class="w-full text-sm px-3.5 py-2 rounded-xl border-2 border-frog-800 bg-white focus:outline-none focus:ring-2 focus:ring-frog-400 font-medium">
+                                    <option value="">-- กรุณาเลือกโรงเรือน --</option>
+                                </select>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-bold text-frog-900 mb-1">ชื่ออุปกรณ์ (device_name) *</label>
+                                    <input type="text" id="dev-name" required placeholder="เช่น DHT22 Sensor / ปั๊มน้ำพ่นหมอก" 
+                                        class="w-full text-sm px-3.5 py-2 rounded-xl border-2 border-frog-800 bg-white focus:outline-none focus:ring-2 focus:ring-frog-400">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-frog-900 mb-1">ประเภท (device_type ENUM) *</label>
+                                    <select id="dev-type" required class="w-full text-sm px-3.5 py-2 rounded-xl border-2 border-frog-800 bg-white focus:outline-none focus:ring-2 focus:ring-frog-400 font-medium">
+                                        <option value="sensor">sensor (เซนเซอร์วัดค่า 📡)</option>
+                                        <option value="actuator">actuator (อุปกรณ์ควบคุม ⚡)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-bold text-frog-900 mb-1">ขา GPIO (gpio_pin) *</label>
+                                    <input type="text" id="dev-gpio" required placeholder="เช่น GPIO4, D2" 
+                                        class="w-full text-sm px-3.5 py-2 rounded-xl border-2 border-frog-800 bg-white focus:outline-none focus:ring-2 focus:ring-frog-400">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-frog-900 mb-1">วันที่ติดตั้ง (install_date) *</label>
+                                    <input type="date" id="dev-date" required 
+                                        class="w-full text-sm px-3.5 py-2 rounded-xl border-2 border-frog-800 bg-white focus:outline-none focus:ring-2 focus:ring-frog-400">
+                                </div>
+                            </div>
+                            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 active:translate-y-0.5 text-white font-bold text-sm py-2.5 rounded-xl border-2 border-frog-900 shadow-meme-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
+                                <i data-lucide="plus-circle" class="w-4 h-4"></i> ลงทะเบียนอุปกรณ์ใหม่
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Existing Devices Mini Table -->
+                    <div class="pt-3 border-t-2 border-dashed border-frog-300">
+                        <p class="text-xs font-bold text-frog-800 mb-2">รายการอุปกรณ์ที่ติดตั้งแล้ว:</p>
+                        <div class="max-h-36 overflow-y-auto rounded-xl border-2 border-frog-800 bg-white">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead class="bg-frog-100 text-frog-900 font-bold sticky top-0 border-b border-frog-800">
+                                    <tr>
+                                        <th class="py-1.5 px-2.5">ID</th>
+                                        <th class="py-1.5 px-2.5">ชื่ออุปกรณ์</th>
+                                        <th class="py-1.5 px-2.5">ประเภท</th>
+                                        <th class="py-1.5 px-2.5 text-right">ขา / โรงเรือน</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="table-devices-body" class="divide-y divide-frog-100">
+                                    <tr><td colspan="4" class="py-3 text-center text-frog-600">กำลังโหลดข้อมูล...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- SECTION 2 & 3 GRID: ESP32 TELEMETRY SIMULATOR & ACTUATOR CONTROL      -->
+        <!-- ===================================================================== -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- SECTION 2: ESP32 TELEMETRY SIMULATOR (sensor_logs INSERT) -->
+            <section class="lg:col-span-6 bg-white rounded-3xl border-2 border-frog-900 shadow-meme overflow-hidden flex flex-col">
+                <div class="px-6 py-4 bg-frog-200 border-b-2 border-frog-900 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <span class="w-8 h-8 rounded-xl bg-frog-600 border-2 border-frog-900 text-white text-sm font-extrabold flex items-center justify-center shadow-xs">2</span>
+                        <div>
+                            <h2 class="text-base font-extrabold text-frog-950">จำลองบอร์ด ESP32 (Telemetry) 📡</h2>
+                            <p class="text-xs text-frog-800 font-medium">ส่งค่าเซนเซอร์เข้าตาราง <code class="bg-white/80 px-1.5 py-0.5 rounded border border-frog-700 font-mono">sensor_logs</code></p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="randomizeSensors()" class="text-xs bg-yellow-300 hover:bg-yellow-400 active:translate-y-0.5 text-frog-950 font-bold px-3 py-1.5 rounded-xl border-2 border-frog-900 shadow-meme-sm flex items-center gap-1 transition-all cursor-pointer">
+                        <i data-lucide="shuffle" class="w-3.5 h-3.5"></i> สุ่มค่ากบซิ่ง 🎲
+                    </button>
+                </div>
+
+                <form onsubmit="handleSendTelemetry(event)" class="p-6 space-y-5 flex-1 flex flex-col justify-between">
+                    <div class="space-y-4">
+                        <!-- Select Sensor Device -->
+                        <div>
+                            <label class="block text-xs font-bold text-frog-900 mb-1.5">เลือกอุปกรณ์เซนเซอร์ (device_id - type: sensor) *</label>
+                            <select id="sim-sensor-device" required class="w-full text-sm px-3.5 py-2.5 rounded-xl border-2 border-frog-800 bg-pond-50 focus:outline-none focus:ring-2 focus:ring-frog-400 font-semibold">
+                                <option value="">-- เลือกเซนเซอร์ --</option>
+                            </select>
+                        </div>
+
+                        <!-- Temperature Slider -->
+                        <div class="bg-orange-50/80 p-3.5 rounded-2xl border-2 border-orange-300">
+                            <div class="flex justify-between items-center mb-1.5">
+                                <span class="text-xs font-bold text-frog-900 flex items-center gap-1.5">
+                                    <i data-lucide="thermometer" class="w-4 h-4 text-orange-500"></i> อุณหภูมิ (temperature)
+                                </span>
+                                <span id="val-temp" class="text-sm font-extrabold text-orange-700 bg-white px-2.5 py-0.5 rounded-lg border-2 border-orange-400">28.5 °C</span>
+                            </div>
+                            <input type="range" id="slider-temp" min="10" max="50" step="0.5" value="28.5" oninput="updateSliderUI('temp', this.value)" class="w-full">
+                        </div>
+
+                        <!-- Humidity Slider -->
+                        <div class="bg-blue-50/80 p-3.5 rounded-2xl border-2 border-blue-300">
+                            <div class="flex justify-between items-center mb-1.5">
+                                <span class="text-xs font-bold text-frog-900 flex items-center gap-1.5">
+                                    <i data-lucide="droplets" class="w-4 h-4 text-blue-500"></i> ความชื้นสัมพัทธ์ (humidity)
+                                </span>
+                                <span id="val-hum" class="text-sm font-extrabold text-blue-700 bg-white px-2.5 py-0.5 rounded-lg border-2 border-blue-400">68.0 %</span>
+                            </div>
+                            <input type="range" id="slider-hum" min="0" max="100" step="0.5" value="68.0" oninput="updateSliderUI('hum', this.value)" class="w-full">
+                        </div>
+
+                        <!-- Light Level (LDR) Slider -->
+                        <div class="bg-amber-50/80 p-3.5 rounded-2xl border-2 border-amber-300">
+                            <div class="flex justify-between items-center mb-1.5">
+                                <span class="text-xs font-bold text-frog-900 flex items-center gap-1.5">
+                                    <i data-lucide="sun" class="w-4 h-4 text-amber-500"></i> ความเข้มแสง LDR (light_level)
+                                </span>
+                                <span id="val-light" class="text-sm font-extrabold text-amber-700 bg-white px-2.5 py-0.5 rounded-lg border-2 border-amber-400">650 lux</span>
+                            </div>
+                            <input type="range" id="slider-light" min="0" max="1023" step="1" value="650" oninput="updateSliderUI('light', this.value)" class="w-full">
+                        </div>
+
+                        <!-- VR Value Slider -->
+                        <div class="bg-purple-50/80 p-3.5 rounded-2xl border-2 border-purple-300">
+                            <div class="flex justify-between items-center mb-1.5">
+                                <span class="text-xs font-bold text-frog-900 flex items-center gap-1.5">
+                                    <i data-lucide="sliders" class="w-4 h-4 text-purple-500"></i> ค่าตัวต้านทานปรับค่าได้ (vr_value)
+                                </span>
+                                <span id="val-vr" class="text-sm font-extrabold text-purple-700 bg-white px-2.5 py-0.5 rounded-lg border-2 border-purple-400">2048</span>
+                            </div>
+                            <input type="range" id="slider-vr" min="0" max="4095" step="1" value="2048" oninput="updateSliderUI('vr', this.value)" class="w-full">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="mt-5 w-full bg-frog-500 hover:bg-frog-600 active:translate-y-0.5 text-white font-extrabold text-sm py-3 rounded-xl border-2 border-frog-900 shadow-meme-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
+                        <i data-lucide="send" class="w-4 h-4"></i> ยิงข้อมูลเข้า Supabase (INSERT sensor_logs) 🚀
+                    </button>
+                </form>
+            </section>
+
+            <!-- SECTION 3A: ACTUATOR CONTROL PANEL (actuator_logs INSERT) -->
+            <section class="lg:col-span-6 bg-white rounded-3xl border-2 border-frog-900 shadow-meme overflow-hidden flex flex-col">
+                <div class="px-6 py-4 bg-frog-200 border-b-2 border-frog-900 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <span class="w-8 h-8 rounded-xl bg-frog-600 border-2 border-frog-900 text-white text-sm font-extrabold flex items-center justify-center shadow-xs">3</span>
+                        <div>
+                            <h2 class="text-base font-extrabold text-frog-950">บัญชาการปั๊มน้ำและไฟ LED ⚡</h2>
+                            <p class="text-xs text-frog-800 font-medium">บันทึกคำสั่งลงตาราง <code class="bg-white/80 px-1.5 py-0.5 rounded border border-frog-700 font-mono">actuator_logs</code></p>
+                        </div>
+                    </div>
+                    <span class="text-xs font-extrabold text-frog-900 bg-yellow-300 px-2.5 py-1 rounded-full border-2 border-frog-900">PWM 0-255</span>
+                </div>
+
+                <form onsubmit="handleSendActuator(event)" class="p-6 space-y-5 flex-1 flex flex-col justify-between">
+                    <div class="space-y-4">
+                        <!-- Select Actuator Device -->
+                        <div>
+                            <label class="block text-xs font-bold text-frog-900 mb-1.5">เลือกอุปกรณ์ควบคุม (device_id - type: actuator) *</label>
+                            <select id="ctrl-actuator-device" required class="w-full text-sm px-3.5 py-2.5 rounded-xl border-2 border-frog-800 bg-pond-50 focus:outline-none focus:ring-2 focus:ring-frog-400 font-semibold">
+                                <option value="">-- เลือกอุปกรณ์ควบคุม --</option>
+                            </select>
+                        </div>
+
+                        <!-- ON/OFF Status Toggle Cards -->
+                        <div>
+                            <label class="block text-xs font-bold text-frog-900 mb-2">สถานะการทำงาน (status: 1 = เปิด, 0 = ปิด)</label>
+                            <div class="grid grid-cols-2 gap-3">
+                                <button type="button" id="btn-status-on" onclick="setActuatorStatus(1)" 
+                                    class="py-3.5 px-4 rounded-2xl border-2 border-frog-900 bg-frog-400 text-frog-950 font-extrabold text-sm flex items-center justify-center gap-2 transition-all shadow-meme-sm cursor-pointer">
+                                    <i data-lucide="power" class="w-4 h-4"></i> เปิด (ON / 1) 💦
+                                </button>
+                                <button type="button" id="btn-status-off" onclick="setActuatorStatus(0)" 
+                                    class="py-3.5 px-4 rounded-2xl border-2 border-frog-800 bg-white text-frog-800 hover:bg-frog-50 font-bold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer">
+                                    <i data-lucide="power-off" class="w-4 h-4"></i> ปิด (OFF / 0) 🛑
+                                </button>
+                            </div>
+                            <input type="hidden" id="ctrl-status" value="1">
+                        </div>
+
+                        <!-- Brightness / PWM Slider (0 - 255) -->
+                        <div class="bg-yellow-50/90 p-4 rounded-2xl border-2 border-yellow-400">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-xs font-bold text-frog-900 flex items-center gap-1.5">
+                                    <i data-lucide="sun-medium" class="w-4 h-4 text-yellow-600"></i> ความสว่างไฟ LED / กำลังปั๊ม (brightness)
+                                </span>
+                                <span id="val-brightness" class="text-sm font-extrabold text-frog-950 bg-yellow-300 px-2.5 py-0.5 rounded-lg border-2 border-frog-900">200 / 255</span>
+                            </div>
+                            <input type="range" id="slider-brightness" min="0" max="255" step="1" value="200" oninput="updateBrightnessUI(this.value)" class="w-full">
+                            <div class="flex justify-between text-[11px] font-semibold text-frog-700 mt-1.5">
+                                <span>0 (ดับสนิท)</span>
+                                <span>128 (กลางๆ)</span>
+                                <span>255 (สว่างจ้า!)</span>
+                            </div>
+                        </div>
+
+                        <!-- Control Mode (AUTO / MANUAL) -->
+                        <div>
+                            <label class="block text-xs font-bold text-frog-900 mb-2">โหมดควบคุม (control_mode ENUM)</label>
+                            <div class="grid grid-cols-2 gap-3">
+                                <button type="button" id="btn-mode-manual" onclick="setControlMode('MANUAL')" 
+                                    class="py-2.5 px-4 rounded-xl border-2 border-frog-900 bg-frog-200 text-frog-950 font-extrabold text-xs flex items-center justify-center gap-1.5 transition-all shadow-meme-sm cursor-pointer">
+                                    <i data-lucide="hand" class="w-3.5 h-3.5"></i> MANUAL (สั่งเองกับมือ)
+                                </button>
+                                <button type="button" id="btn-mode-auto" onclick="setControlMode('AUTO')" 
+                                    class="py-2.5 px-4 rounded-xl border-2 border-frog-800 bg-white text-frog-800 hover:bg-frog-50 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer">
+                                    <i data-lucide="bot" class="w-3.5 h-3.5"></i> AUTO (บอทกบอัตโนมัติ)
+                                </button>
+                            </div>
+                            <input type="hidden" id="ctrl-mode" value="MANUAL">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="mt-5 w-full bg-emerald-600 hover:bg-emerald-700 active:translate-y-0.5 text-white font-extrabold text-sm py-3 rounded-xl border-2 border-frog-900 shadow-meme-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
+                        <i data-lucide="check-circle-2" class="w-4 h-4"></i> ส่งคำสั่งควบคุม (INSERT actuator_logs) 👑
+                    </button>
+                </form>
+            </section>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SECTION 3B: MONITORING TABLES (SELECT sensor_logs & actuator_logs)    -->
+        <!-- ===================================================================== -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            
+            <!-- Recent Sensor Logs Table -->
+            <div class="bg-white rounded-3xl border-2 border-frog-900 shadow-meme overflow-hidden flex flex-col">
+                <div class="px-5 py-3.5 bg-frog-200 border-b-2 border-frog-900 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="activity" class="w-4 h-4 text-frog-800"></i>
+                        <h3 class="text-sm font-extrabold text-frog-950">ประวัติค่าเซนเซอร์ล่าสุด (<code class="font-mono text-frog-800">sensor_logs</code>)</h3>
+                    </div>
+                    <span class="text-[11px] font-bold bg-white px-2.5 py-0.5 rounded-full border border-frog-900 text-frog-900">10 รายการล่าสุด</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-pond-50 border-b-2 border-frog-800 text-[11px] font-extrabold text-frog-900 uppercase">
+                                <th class="py-2.5 px-3">ID</th>
+                                <th class="py-2.5 px-3">อุปกรณ์</th>
+                                <th class="py-2.5 px-3">อุณหภูมิ</th>
+                                <th class="py-2.5 px-3">ความชื้น</th>
+                                <th class="py-2.5 px-3">แสง / VR</th>
+                                <th class="py-2.5 px-3 text-right">เวลาบันทึก</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-sensor-logs" class="divide-y divide-frog-100 text-xs">
+                            <tr>
+                                <td colspan="6" class="py-8 text-center text-frog-600 font-medium">กำลังโหลดข้อมูล...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Recent Actuator Logs Table -->
+            <div class="bg-white rounded-3xl border-2 border-frog-900 shadow-meme overflow-hidden flex flex-col">
+                <div class="px-5 py-3.5 bg-frog-200 border-b-2 border-frog-900 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="history" class="w-4 h-4 text-frog-800"></i>
+                        <h3 class="text-sm font-extrabold text-frog-950">ประวัติการสั่งงานล่าสุด (<code class="font-mono text-frog-800">actuator_logs</code>)</h3>
+                    </div>
+                    <span class="text-[11px] font-bold bg-white px-2.5 py-0.5 rounded-full border border-frog-900 text-frog-900">10 รายการล่าสุด</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-pond-50 border-b-2 border-frog-800 text-[11px] font-extrabold text-frog-900 uppercase">
+                                <th class="py-2.5 px-3">ID</th>
+                                <th class="py-2.5 px-3">อุปกรณ์</th>
+                                <th class="py-2.5 px-3">สถานะ</th>
+                                <th class="py-2.5 px-3">ความสว่าง</th>
+                                <th class="py-2.5 px-3">โหมด</th>
+                                <th class="py-2.5 px-3 text-right">เวลาสั่งงาน</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-actuator-logs" class="divide-y divide-frog-100 text-xs">
+                            <tr>
+                                <td colspan="6" class="py-8 text-center text-frog-600 font-medium">กำลังโหลดข้อมูล...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t-2 border-frog-900 py-4 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs font-semibold text-frog-800 gap-2">
+            <p>© 2026 <strong>MuhahahaFarm 🐸</strong> — อาณาจักรฟาร์มอัจฉริยะของท่านลอร์ดกบ (Supabase Cloud & ESP32)</p>
+            <p class="font-mono text-[11px] bg-frog-100 px-2.5 py-1 rounded-lg border border-frog-800">Tables: greenhouses • devices • sensor_logs • actuator_logs</p>
+        </div>
+    </footer>
+
+    <!-- Application Logic -->
+    <script>
+        // ==========================================
+        // 1. SUPABASE CONFIGURATION & STATE
+        // ==========================================
+        const DEFAULT_SUPABASE_URL = "https://gslwhbnwywibomdlhsln.supabase.co";
+        const DEFAULT_SUPABASE_ANON_KEY = "sb_publishable_DPlKuNXGP8t4lzsRB2pkEA_LblvvrWU";
+
+        let supabaseClient = null;
+        let isDemoMode = false;
+
+        // Local state cache
+        let greenhousesList = [];
+        let devicesList = [];
+        let sensorLogsList = [];
+        let actuatorLogsList = [];
+
+        // Initialize icons & auto-connect on load
+        window.onload = () => {
+            lucide.createIcons();
+            document.getElementById('dev-date').valueAsDate = new Date();
+
+            const savedUrl = localStorage.getItem('muhahaha_sb_url') || DEFAULT_SUPABASE_URL;
+            const savedKey = localStorage.getItem('muhahaha_sb_key') || DEFAULT_SUPABASE_ANON_KEY;
+
+            document.getElementById('sb-url').value = savedUrl;
+            document.getElementById('sb-key').value = savedKey;
+            initSupabaseClient(savedUrl, savedKey);
+        };
+
+        // ==========================================
+        // 2. MEME FROG MASCOT & INTERACTIVE EFFECTS
+        // ==========================================
+        const FROG_QUOTES = {
+            idle: [
+                '"ฟาร์มอัจฉริยะทั้งหมดอยู่ในกำมือข้าแล้ว... Muhahaha!"',
+                '"ปลูกเมล่อนวันนี้ ครองตลาดพรุ่งนี้... อ๊บๆ Muhahaha!"',
+                '"ข้อมูลขึ้น Cloud หมดแล้ว ไม่มีใครหยุดข้าได้!"',
+                '"แสงแดดกำลังดี แมลงวันกำลังอร่อย... Muhahaha!"'
+            ],
+            laugh: [
+                '"MUHAHAHA! แผนยึดครองฟาร์มคืบหน้าไปอีกขั้น!"',
+                '"อ๊บๆๆ Muhahaha! ข้อมูลเข้าฐานข้อมูลเรียบร้อย!"',
+                '"พลังแห่ง IoT และกบเขียว จงเจริญ! Muhahaha!"'
+            ],
+            hot: [
+                '"ร้อนจนกบจะสุกแล้วโว้ย! รีบเปิดปั๊มพ่นหมอกด่วน!"',
+                '"อ๊บ!! อุณหภูมิทะลุ 35°C แล้ว ข้าจะเป็นกบย่างแล้ว!"'
+            ],
+            hydrated: [
+                '"ชุ่มฉ่ำ... ปั๊มน้ำทำงานแล้ว ผิวข้าเปล่งปลั่งสุดๆ อ๊บๆ!"',
+                '"เปิดน้ำแล้ว! พืชโตไว กบก็แฮปปี้ Muhahaha!"'
+            ]
+        };
+
+        function setFrogMood(mood, customQuote = null) {
+            const svg = document.getElementById('meme-frog-svg');
+            const mouthSmug = document.getElementById('frog-mouth-smug');
+            const mouthLaugh = document.getElementById('frog-mouth-laugh');
+            const mouthPanic = document.getElementById('frog-mouth-panic');
+            const sweat = document.getElementById('frog-sweat');
+            const speech = document.getElementById('frog-speech-text');
+
+            mouthSmug.classList.add('hidden');
+            mouthLaugh.classList.add('hidden');
+            mouthPanic.classList.add('hidden');
+            sweat.classList.add('hidden');
+            svg.classList.remove('frog-laughing');
+
+            if (mood === 'laugh') {
+                mouthLaugh.classList.remove('hidden');
+                void svg.offsetWidth; // trigger reflow
+                svg.classList.add('frog-laughing');
+            } else if (mood === 'hot') {
+                mouthPanic.classList.remove('hidden');
+                sweat.classList.remove('hidden');
+            } else {
+                mouthSmug.classList.remove('hidden');
+            }
+
+            if (customQuote) {
+                speech.textContent = customQuote;
+            } else {
+                const list = FROG_QUOTES[mood] || FROG_QUOTES.idle;
+                speech.textContent = list[Math.floor(Math.random() * list.length)];
+            }
+        }
+
+        function spawnMemeParticles(x, y) {
+            const emojis = ['🐸', '👑', '🪷', '✨', '💚', '🪰'];
+            for (let i = 0; i < 6; i++) {
+                const el = document.createElement('div');
+                el.className = 'meme-particle';
+                el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                const offsetX = (Math.random() - 0.5) * 90;
+                const offsetY = (Math.random() - 0.5) * 30;
+                el.style.left = `${x + offsetX}px`;
+                el.style.top = `${y + offsetY}px`;
+                document.body.appendChild(el);
+                setTimeout(() => el.remove(), 1300);
+            }
+        }
+
+        function triggerMuhahahaLaugh(event) {
+            setFrogMood('laugh');
+            const rect = document.getElementById('frog-mascot-box').getBoundingClientRect();
+            const clickX = event?.clientX || (rect.left + rect.width / 2);
+            const clickY = event?.clientY || (rect.top + rect.height / 2);
+            spawnMemeParticles(clickX, clickY);
+
+            // Play a brief, fun playful ribbit/laugh synth using Tone.js if available
+            try {
+                if (typeof Tone !== 'undefined') {
+                    Tone.start();
+                    const synth = new Tone.Synth({
+                        oscillator: { type: 'triangle' },
+                        envelope: { attack: 0.02, decay: 0.12, sustain: 0.05, release: 0.2 }
+                    }).toDestination();
+                    synth.volume.value = -10;
+                    const now = Tone.now();
+                    synth.triggerAttackRelease("G3", "16n", now);
+                    synth.triggerAttackRelease("B3", "16n", now + 0.12);
+                    synth.triggerAttackRelease("D4", "16n", now + 0.24);
+                    synth.triggerAttackRelease("G4", "8n", now + 0.36);
+                }
+            } catch (e) { /* ignore audio restriction if muted */ }
+
+            setTimeout(() => {
+                const currentTemp = parseFloat(document.getElementById('slider-temp')?.value || 28);
+                setFrogMood(currentTemp > 35 ? 'hot' : 'idle');
+            }, 2200);
+        }
+
+        function toggleConfigDrawer() {
+            const drawer = document.getElementById('supabase-config-drawer');
+            drawer.classList.toggle('hidden');
+        }
+
+        // ==========================================
+        // 3. CONNECTION & DEMO MODE HANDLERS
+        // ==========================================
+        function connectSupabase() {
+            const url = document.getElementById('sb-url').value.trim();
+            const key = document.getElementById('sb-key').value.trim();
+
+            if (!url || !key) {
+                showToast('กรุณากรอกทั้ง Project URL และ Anon Public Key', 'error');
+                return;
+            }
+
+            localStorage.setItem('muhahaha_sb_url', url);
+            localStorage.setItem('muhahaha_sb_key', key);
+            initSupabaseClient(url, key);
+        }
+
+        async function initSupabaseClient(url, key) {
+            try {
+                isDemoMode = false;
+                supabaseClient = window.supabase.createClient(url, key);
+                
+                // Test query to verify connection & RLS
+                const { error } = await supabaseClient.from('greenhouses').select('greenhouse_id').limit(1);
+                if (error) throw error;
+
+                updateConnectionBadge(true);
+                showToast('เชื่อมต่อ Supabase สำเร็จ! อาณาจักรกบพร้อมทำงาน 🐸', 'success');
+                setFrogMood('laugh', '"เชื่อมต่อ Supabase Cloud สำเร็จแล้ว! Muhahaha!"');
+                await refreshAllData();
+            } catch (err) {
+                console.error('Supabase connection error:', err);
+                updateConnectionBadge(false);
+                showToast(`เชื่อมต่อไม่สำเร็จ: ${err.message || 'ตรวจสอบ URL/Key หรือ RLS Policy'}`, 'error');
+            }
+        }
+
+        function enableDemoMode() {
+            isDemoMode = true;
+            supabaseClient = null;
+            updateConnectionBadge('demo');
+            setFrogMood('idle', '"เข้าสู่โหมดจำลองบึงกบ (Demo) ทดลองกดเล่นได้เลย!"');
+
+            greenhousesList = [
+                { greenhouse_id: 1, greenhouse_name: 'บ่อกบหลวง 01 - เมล่อนญี่ปุ่น', plant_type: 'เมล่อน', area: 150.00, status: 'Active' },
+                { greenhouse_id: 2, greenhouse_name: 'เรือนกระจกอ๊บๆ 02 - ผักสลัด', plant_type: 'กรีนโอ๊ค', area: 85.50, status: 'Active' }
+            ];
+            devicesList = [
+                { device_id: 101, greenhouse_id: 1, device_name: 'ESP32-DHT22 & LDR (โซน A)', device_type: 'sensor', gpio_pin: 'GPIO4', install_date: '2026-11-01' },
+                { device_id: 102, greenhouse_id: 1, device_name: 'ปั๊มน้ำพ่นหมอกอัตโนมัติ', device_type: 'actuator', gpio_pin: 'GPIO18', install_date: '2026-11-01' },
+                { device_id: 103, greenhouse_id: 2, device_name: 'ไฟ LED เสริมแสงสังเคราะห์', device_type: 'actuator', gpio_pin: 'GPIO19', install_date: '2026-11-10' }
+            ];
+            sensorLogsList = [
+                { log_id: 1, device_id: 101, temperature: 28.5, humidity: 68.0, light_level: 720, vr_value: 2048, recorded_at: new Date().toISOString() }
+            ];
+            actuatorLogsList = [
+                { actuator_log_id: 1, device_id: 102, status: 1, brightness: 200, control_mode: 'AUTO', changed_at: new Date().toISOString() }
+            ];
+
+            renderAllUI();
+            showToast('เปิดใช้งานโหมด Demo จำลองฐานข้อมูลในหน้าเว็บแล้ว 🪷', 'info');
+        }
+
+        function updateConnectionBadge(state) {
+            const badge = document.getElementById('connection-badge');
+            if (state === true) {
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-frog-200 text-frog-950 border-2 border-frog-900 shadow-meme-sm';
+                badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-frog-600"></span> เชื่อมต่อ Supabase แล้ว 🐸';
+            } else if (state === 'demo') {
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-900 border-2 border-frog-900 shadow-meme-sm';
+                badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-blue-500"></span> โหมด Demo 🪷';
+            } else {
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-900 border-2 border-frog-900 shadow-meme-sm';
+                badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-red-500"></span> การเชื่อมต่อขัดข้อง';
+            }
+        }
+
+        // ==========================================
+        // 4. DATA FETCHING (SELECT FROM 4 TABLES)
+        // ==========================================
+        async function refreshAllData() {
+            if (isDemoMode) {
+                renderAllUI();
+                return;
+            }
+            if (!supabaseClient) {
+                showToast('กรุณาเชื่อมต่อ Supabase หรือเลือกโหมด Demo ก่อน', 'warning');
+                return;
+            }
+
+            try {
+                const [ghRes, devRes, senRes, actRes] = await Promise.all([
+                    supabaseClient.from('greenhouses').select('*').order('greenhouse_id', { ascending: true }),
+                    supabaseClient.from('devices').select('*').order('device_id', { ascending: true }),
+                    supabaseClient.from('sensor_logs').select('*').order('recorded_at', { ascending: false }).limit(10),
+                    supabaseClient.from('actuator_logs').select('*').order('changed_at', { ascending: false }).limit(10)
+                ]);
+
+                if (ghRes.error) throw ghRes.error;
+                if (devRes.error) throw devRes.error;
+                if (senRes.error) throw senRes.error;
+                if (actRes.error) throw actRes.error;
+
+                greenhousesList = ghRes.data || [];
+                devicesList = devRes.data || [];
+                sensorLogsList = senRes.data || [];
+                actuatorLogsList = actRes.data || [];
+
+                renderAllUI();
+            } catch (err) {
+                console.error('Fetch error:', err);
+                showToast(`ดึงข้อมูลไม่สำเร็จ: ${err.message}`, 'error');
+            }
+        }
+
+        // ==========================================
+        // 5. SECTION 1: MASTER DATA INSERT HANDLERS
+        // ==========================================
+        async function handleAddGreenhouse(e) {
+            e.preventDefault();
+            if (!supabaseClient && !isDemoMode) return showToast('กรุณาเชื่อมต่อฐานข้อมูลก่อน', 'warning');
+
+            const payload = {
+                greenhouse_name: document.getElementById('gh-name').value.trim(),
+                plant_type: document.getElementById('gh-plant').value.trim(),
+                area: parseFloat(document.getElementById('gh-area').value),
+                status: document.getElementById('gh-status').value
+            };
+
+            try {
+                if (isDemoMode) {
+                    const newId = greenhousesList.length ? Math.max(...greenhousesList.map(g => g.greenhouse_id)) + 1 : 1;
+                    greenhousesList.push({ greenhouse_id: newId, ...payload });
+                } else {
+                    const { error } = await supabaseClient.from('greenhouses').insert([payload]);
+                    if (error) throw error;
+                    await refreshAllData();
+                }
+
+                renderAllUI();
+                e.target.reset();
+                setFrogMood('laugh', `"สร้างโรงเรือน '${payload.greenhouse_name}' สำเร็จ! อาณาจักรขยายใหญ่ขึ้นแล้ว!"`);
+                showToast(`เพิ่มโรงเรือน "${payload.greenhouse_name}" สำเร็จ! 🪷`, 'success');
+            } catch (err) {
+                showToast(`เพิ่มโรงเรือนไม่สำเร็จ: ${err.message}`, 'error');
+            }
+        }
+
+        async function handleAddDevice(e) {
+            e.preventDefault();
+            if (!supabaseClient && !isDemoMode) return showToast('กรุณาเชื่อมต่อฐานข้อมูลก่อน', 'warning');
+
+            const ghId = parseInt(document.getElementById('dev-gh-id').value);
+            if (!ghId) return showToast('กรุณาเลือกโรงเรือนที่ติดตั้ง', 'warning');
+
+            const payload = {
+                greenhouse_id: ghId,
+                device_name: document.getElementById('dev-name').value.trim(),
+                device_type: document.getElementById('dev-type').value,
+                gpio_pin: document.getElementById('dev-gpio').value.trim(),
+                install_date: document.getElementById('dev-date').value
+            };
+
+            try {
+                if (isDemoMode) {
+                    const newId = devicesList.length ? Math.max(...devicesList.map(d => d.device_id)) + 1 : 101;
+                    devicesList.push({ device_id: newId, ...payload });
+                } else {
+                    const { error } = await supabaseClient.from('devices').insert([payload]);
+                    if (error) throw error;
+                    await refreshAllData();
+                }
+
+                renderAllUI();
+                document.getElementById('dev-name').value = '';
+                document.getElementById('dev-gpio').value = '';
+                setFrogMood('laugh', `"ติดตั้งลูกสมุน '${payload.device_name}' เรียบร้อย! Muhahaha!"`);
+                showToast(`เพิ่มอุปกรณ์ "${payload.device_name}" สำเร็จ! 🐸`, 'success');
+            } catch (err) {
+                showToast(`เพิ่มอุปกรณ์ไม่สำเร็จ: ${err.message}`, 'error');
+            }
+        }
+
+        // ==========================================
+        // 6. SECTION 2: ESP32 TELEMETRY SIMULATOR
+        // ==========================================
+        function updateSliderUI(type, val) {
+            if (type === 'temp') {
+                document.getElementById('val-temp').textContent = `${parseFloat(val).toFixed(1)} °C`;
+                if (parseFloat(val) > 35) {
+                    setFrogMood('hot');
+                } else {
+                    setFrogMood('idle');
+                }
+            }
+            if (type === 'hum') document.getElementById('val-hum').textContent = `${parseFloat(val).toFixed(1)} %`;
+            if (type === 'light') document.getElementById('val-light').textContent = `${val} lux`;
+            if (type === 'vr') document.getElementById('val-vr').textContent = val;
+        }
+
+        function randomizeSensors() {
+            const temp = (Math.random() * (39 - 22) + 22).toFixed(1);
+            const hum = (Math.random() * (90 - 45) + 45).toFixed(1);
+            const light = Math.floor(Math.random() * 1024);
+            const vr = Math.floor(Math.random() * 4096);
+
+            document.getElementById('slider-temp').value = temp;
+            document.getElementById('slider-hum').value = hum;
+            document.getElementById('slider-light').value = light;
+            document.getElementById('slider-vr').value = vr;
+
+            updateSliderUI('temp', temp);
+            updateSliderUI('hum', hum);
+            updateSliderUI('light', light);
+            updateSliderUI('vr', vr);
+            showToast('สุ่มค่าจำลองจากบอร์ด ESP32 เรียบร้อย 🎲', 'info');
+        }
+
+        async function handleSendTelemetry(e) {
+            e.preventDefault();
+            if (!supabaseClient && !isDemoMode) return showToast('กรุณาเชื่อมต่อฐานข้อมูลก่อน', 'warning');
+
+            const deviceId = parseInt(document.getElementById('sim-sensor-device').value);
+            if (!deviceId) return showToast('กรุณาเลือกอุปกรณ์เซนเซอร์ (sensor) ก่อนส่งค่า', 'warning');
+
+            const payload = {
+                device_id: deviceId,
+                temperature: parseFloat(document.getElementById('slider-temp').value),
+                humidity: parseFloat(document.getElementById('slider-hum').value),
+                light_level: parseInt(document.getElementById('slider-light').value),
+                vr_value: parseInt(document.getElementById('slider-vr').value)
+            };
+
+            try {
+                if (isDemoMode) {
+                    const newId = sensorLogsList.length ? Math.max(...sensorLogsList.map(s => s.log_id)) + 1 : 1;
+                    sensorLogsList.unshift({ log_id: newId, ...payload, recorded_at: new Date().toISOString() });
+                    sensorLogsList = sensorLogsList.slice(0, 10);
+                } else {
+                    const { error } = await supabaseClient.from('sensor_logs').insert([payload]);
+                    if (error) throw error;
+                    await refreshAllData();
+                }
+
+                renderAllUI();
+                setFrogMood('laugh', `"ส่งค่าเซนเซอร์ (${payload.temperature}°C, ${payload.humidity}%) ขึ้น Cloud แล้ว! Muhahaha!"`);
+                showToast(`บันทึกค่าเซนเซอร์ (${payload.temperature}°C, ${payload.humidity}%) สำเร็จ! 📡`, 'success');
+            } catch (err) {
+                showToast(`ส่งค่าเซนเซอร์ไม่สำเร็จ: ${err.message}`, 'error');
+            }
+        }
+
+        // ==========================================
+        // 7. SECTION 3: ACTUATOR CONTROL HANDLERS
+        // ==========================================
+        function setActuatorStatus(statusVal) {
+            document.getElementById('ctrl-status').value = statusVal;
+            const btnOn = document.getElementById('btn-status-on');
+            const btnOff = document.getElementById('btn-status-off');
+
+            if (statusVal === 1) {
+                btnOn.className = 'py-3.5 px-4 rounded-2xl border-2 border-frog-900 bg-frog-400 text-frog-950 font-extrabold text-sm flex items-center justify-center gap-2 transition-all shadow-meme-sm cursor-pointer';
+                btnOff.className = 'py-3.5 px-4 rounded-2xl border-2 border-frog-800 bg-white text-frog-800 hover:bg-frog-50 font-bold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer';
+            } else {
+                btnOff.className = 'py-3.5 px-4 rounded-2xl border-2 border-frog-900 bg-red-400 text-frog-950 font-extrabold text-sm flex items-center justify-center gap-2 transition-all shadow-meme-sm cursor-pointer';
+                btnOn.className = 'py-3.5 px-4 rounded-2xl border-2 border-frog-800 bg-white text-frog-800 hover:bg-frog-50 font-bold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer';
+            }
+        }
+
+        function updateBrightnessUI(val) {
+            document.getElementById('val-brightness').textContent = `${val} / 255`;
+        }
+
+        function setControlMode(mode) {
+            document.getElementById('ctrl-mode').value = mode;
+            const btnManual = document.getElementById('btn-mode-manual');
+            const btnAuto = document.getElementById('btn-mode-auto');
+
+            if (mode === 'MANUAL') {
+                btnManual.className = 'py-2.5 px-4 rounded-xl border-2 border-frog-900 bg-frog-200 text-frog-950 font-extrabold text-xs flex items-center justify-center gap-1.5 transition-all shadow-meme-sm cursor-pointer';
+                btnAuto.className = 'py-2.5 px-4 rounded-xl border-2 border-frog-800 bg-white text-frog-800 hover:bg-frog-50 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer';
+            } else {
+                btnAuto.className = 'py-2.5 px-4 rounded-xl border-2 border-frog-900 bg-blue-200 text-frog-950 font-extrabold text-xs flex items-center justify-center gap-1.5 transition-all shadow-meme-sm cursor-pointer';
+                btnManual.className = 'py-2.5 px-4 rounded-xl border-2 border-frog-800 bg-white text-frog-800 hover:bg-frog-50 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer';
+            }
+        }
+
+        async function handleSendActuator(e) {
+            e.preventDefault();
+            if (!supabaseClient && !isDemoMode) return showToast('กรุณาเชื่อมต่อฐานข้อมูลก่อน', 'warning');
+
+            const deviceId = parseInt(document.getElementById('ctrl-actuator-device').value);
+            if (!deviceId) return showToast('กรุณาเลือกอุปกรณ์ควบคุม (actuator) ก่อนสั่งงาน', 'warning');
+
+            const payload = {
+                device_id: deviceId,
+                status: parseInt(document.getElementById('ctrl-status').value),
+                brightness: parseInt(document.getElementById('slider-brightness').value),
+                control_mode: document.getElementById('ctrl-mode').value
+            };
+
+            try {
+                if (isDemoMode) {
+                    const newId = actuatorLogsList.length ? Math.max(...actuatorLogsList.map(a => a.actuator_log_id)) + 1 : 1;
+                    actuatorLogsList.unshift({ actuator_log_id: newId, ...payload, changed_at: new Date().toISOString() });
+                    actuatorLogsList = actuatorLogsList.slice(0, 10);
+                } else {
+                    const { error } = await supabaseClient.from('actuator_logs').insert([payload]);
+                    if (error) throw error;
+                    await refreshAllData();
+                }
+
+                renderAllUI();
+                const statusText = payload.status === 1 ? 'เปิด (ON)' : 'ปิด (OFF)';
+                if (payload.status === 1) {
+                    setFrogMood('hydrated');
+                } else {
+                    setFrogMood('laugh', `"สั่งปิดอุปกรณ์ (${payload.control_mode}) เรียบร้อย! ประหยัดไฟให้ท่านลอร์ดกบ!"`);
+                }
+                showToast(`ส่งคำสั่ง ${statusText} | PWM: ${payload.brightness} (${payload.control_mode}) สำเร็จ! ⚡`, 'success');
+            } catch (err) {
+                showToast(`ส่งคำสั่งไม่สำเร็จ: ${err.message}`, 'error');
+            }
+        }
+
+        // ==========================================
+        // 8. UI RENDERING HELPERS
+        // ==========================================
+        function renderAllUI() {
+            // Update Top Stats
+            document.getElementById('stat-greenhouses').textContent = greenhousesList.length;
+            document.getElementById('stat-devices').textContent = devicesList.length;
+            
+            if (sensorLogsList.length > 0 && sensorLogsList[0].temperature !== null) {
+                document.getElementById('stat-temp').textContent = `${sensorLogsList[0].temperature} °C`;
+            }
+            if (actuatorLogsList.length > 0) {
+                const latestAct = actuatorLogsList[0];
+                document.getElementById('stat-actuator').textContent = latestAct.status === 1 ? `เปิด (PWM ${latestAct.brightness}) 💦` : 'ปิด (OFF) 🛑';
+            }
+
+            // Render Greenhouses Mini Table
+            const ghTableBody = document.getElementById('table-greenhouses-body');
+            if (greenhousesList.length === 0) {
+                ghTableBody.innerHTML = '<tr><td colspan="4" class="py-3 text-center text-frog-600">ยังไม่มีโรงเรือนในระบบ</td></tr>';
+            } else {
+                ghTableBody.innerHTML = greenhousesList.map(g => `
+                    <tr class="hover:bg-frog-50">
+                        <td class="py-1.5 px-2.5 font-mono text-frog-700 font-bold">#${g.greenhouse_id}</td>
+                        <td class="py-1.5 px-2.5 font-semibold text-frog-950">${escapeHTML(g.greenhouse_name)}</td>
+                        <td class="py-1.5 px-2.5 text-frog-800">${escapeHTML(g.plant_type)}</td>
+                        <td class="py-1.5 px-2.5 text-right">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border border-frog-800 ${g.status === 'Active' ? 'bg-frog-200 text-frog-950' : 'bg-amber-100 text-amber-900'}">${escapeHTML(g.status)}</span>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+
+            // Render Devices Mini Table
+            const devTableBody = document.getElementById('table-devices-body');
+            if (devicesList.length === 0) {
+                devTableBody.innerHTML = '<tr><td colspan="4" class="py-3 text-center text-frog-600">ยังไม่มีอุปกรณ์ในระบบ</td></tr>';
+            } else {
+                devTableBody.innerHTML = devicesList.map(d => `
+                    <tr class="hover:bg-frog-50">
+                        <td class="py-1.5 px-2.5 font-mono text-frog-700 font-bold">#${d.device_id}</td>
+                        <td class="py-1.5 px-2.5 font-semibold text-frog-950">${escapeHTML(d.device_name)}</td>
+                        <td class="py-1.5 px-2.5">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border border-frog-800 ${d.device_type === 'sensor' ? 'bg-blue-100 text-blue-900' : 'bg-purple-100 text-purple-900'}">${d.device_type}</span>
+                        </td>
+                        <td class="py-1.5 px-2.5 text-right font-mono text-frog-800">${escapeHTML(d.gpio_pin)} (GH#${d.greenhouse_id})</td>
+                    </tr>
+                `).join('');
+            }
+
+            // Populate Greenhouse Dropdown
+            const ghSelect = document.getElementById('dev-gh-id');
+            const currentGhVal = ghSelect.value;
+            ghSelect.innerHTML = '<option value="">-- กรุณาเลือกโรงเรือน --</option>' + 
+                greenhousesList.map(g => `<option value="${g.greenhouse_id}">[#${g.greenhouse_id}] ${escapeHTML(g.greenhouse_name)} (${escapeHTML(g.plant_type)})</option>`).join('');
+            if (currentGhVal) ghSelect.value = currentGhVal;
+
+            // Populate Sensor Devices Dropdown
+            const sensorDevices = devicesList.filter(d => d.device_type === 'sensor');
+            const simSelect = document.getElementById('sim-sensor-device');
+            const currentSimVal = simSelect.value;
+            simSelect.innerHTML = sensorDevices.length 
+                ? sensorDevices.map(d => `<option value="${d.device_id}">[#${d.device_id}] ${escapeHTML(d.device_name)} (${escapeHTML(d.gpio_pin)})</option>`).join('')
+                : '<option value="">-- ยังไม่มีอุปกรณ์ประเภท sensor --</option>';
+            if (currentSimVal && sensorDevices.some(d => d.device_id == currentSimVal)) simSelect.value = currentSimVal;
+
+            // Populate Actuator Devices Dropdown
+            const actuatorDevices = devicesList.filter(d => d.device_type === 'actuator');
+            const ctrlSelect = document.getElementById('ctrl-actuator-device');
+            const currentCtrlVal = ctrlSelect.value;
+            ctrlSelect.innerHTML = actuatorDevices.length 
+                ? actuatorDevices.map(d => `<option value="${d.device_id}">[#${d.device_id}] ${escapeHTML(d.device_name)} (${escapeHTML(d.gpio_pin)})</option>`).join('')
+                : '<option value="">-- ยังไม่มีอุปกรณ์ประเภท actuator --</option>';
+            if (currentCtrlVal && actuatorDevices.some(d => d.device_id == currentCtrlVal)) ctrlSelect.value = currentCtrlVal;
+
+            // Render Sensor Logs Table
+            const sensorBody = document.getElementById('table-sensor-logs');
+            if (sensorLogsList.length === 0) {
+                sensorBody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-frog-600">ยังไม่มีข้อมูลในตาราง sensor_logs</td></tr>';
+            } else {
+                sensorBody.innerHTML = sensorLogsList.map(row => {
+                    const devName = getDeviceName(row.device_id);
+                    return `
+                        <tr class="hover:bg-frog-50 transition-colors">
+                            <td class="py-2.5 px-3 font-mono text-frog-700 font-bold">#${row.log_id}</td>
+                            <td class="py-2.5 px-3 font-semibold text-frog-950">${escapeHTML(devName)}</td>
+                            <td class="py-2.5 px-3 text-orange-700 font-bold">${row.temperature ?? '-'} °C</td>
+                            <td class="py-2.5 px-3 text-blue-700 font-bold">${row.humidity ?? '-'} %</td>
+                            <td class="py-2.5 px-3 text-frog-800 font-medium">${row.light_level ?? '-'} / ${row.vr_value ?? '-'}</td>
+                            <td class="py-2.5 px-3 text-right text-frog-700 font-mono text-[11px]">${formatTime(row.recorded_at)}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            // Render Actuator Logs Table
+            const actuatorBody = document.getElementById('table-actuator-logs');
+            if (actuatorLogsList.length === 0) {
+                actuatorBody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-frog-600">ยังไม่มีข้อมูลในตาราง actuator_logs</td></tr>';
+            } else {
+                actuatorBody.innerHTML = actuatorLogsList.map(row => {
+                    const devName = getDeviceName(row.device_id);
+                    const isOn = row.status === 1;
+                    return `
+                        <tr class="hover:bg-frog-50 transition-colors">
+                            <td class="py-2.5 px-3 font-mono text-frog-700 font-bold">#${row.actuator_log_id}</td>
+                            <td class="py-2.5 px-3 font-semibold text-frog-950">${escapeHTML(devName)}</td>
+                            <td class="py-2.5 px-3">
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold border border-frog-900 ${isOn ? 'bg-frog-300 text-frog-950' : 'bg-red-200 text-red-950'}">
+                                    ${isOn ? 'ON (1)' : 'OFF (0)'}
+                                </span>
+                            </td>
+                            <td class="py-2.5 px-3 font-mono font-bold text-frog-900">${row.brightness}</td>
+                            <td class="py-2.5 px-3">
+                                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold border border-frog-800 ${row.control_mode === 'AUTO' ? 'bg-blue-100 text-blue-900' : 'bg-yellow-200 text-frog-950'}">
+                                    ${row.control_mode}
+                                </span>
+                            </td>
+                            <td class="py-2.5 px-3 text-right text-frog-700 font-mono text-[11px]">${formatTime(row.changed_at)}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+        }
+
+        function getDeviceName(deviceId) {
+            const found = devicesList.find(d => d.device_id === deviceId);
+            return found ? found.device_name : `Device #${deviceId}`;
+        }
+
+        function formatTime(isoString) {
+            if (!isoString) return '-';
+            const d = new Date(isoString);
+            return d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + 
+                   ' ' + d.toLocaleDateString('th-TH', { day: '2-digit', month: 'short' });
+        }
+
+        function escapeHTML(str) {
+            if (str === null || str === undefined) return '';
+            return String(str).replace(/[&<>'"]/g, tag => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+            }[tag]));
+        }
+
+        // Custom Toast Notification (No alert())
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const colors = {
+                success: 'bg-frog-300 border-frog-900 text-frog-950',
+                error: 'bg-red-200 border-frog-900 text-red-950',
+                warning: 'bg-yellow-200 border-frog-900 text-frog-950',
+                info: 'bg-white border-frog-900 text-frog-950'
+            };
+
+            const icons = {
+                success: '🐸',
+                error: '💥',
+                warning: '⚠️',
+                info: '🪷'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl border-2 shadow-meme-sm text-xs font-bold transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span class="text-base">${icons[type] || '🐸'}</span><span>${escapeHTML(message)}</span>`;
+            
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+    </script>
+</body>
+</html>
